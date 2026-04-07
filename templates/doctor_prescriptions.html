@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Prescriptions – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .write-form { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); padding: 32px; margin-bottom: 36px; }
+    .write-form h3 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--nh-blue); margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { margin-bottom: 0; }
+    .form-group.full { grid-column: span 2; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--nh-blue); margin-bottom: 7px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 11px 16px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--nh-black); outline: none; transition: border-color 0.2s; background: white; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--nh-green); box-shadow: 0 0 0 3px rgba(26,107,60,0.08); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .btn-submit { margin-top: 20px; padding: 11px 28px; background: var(--nh-green); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody td { padding: 14px 20px; font-size: 14px; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.dispensed { background: #d1fae5; color: #065f46; }
+    @media (max-width: 900px) { .page { padding: 24px; } .form-grid { grid-template-columns: 1fr; } .form-group.full { grid-column: span 1; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <h1>Prescriptions</h1>
+    </div>
+    <div class="write-form">
+        <h3>Write New Prescription</h3>
+        <form method="POST">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Appointment</label>
+                    <select name="appointment_id" required>
+                        <option value="">Select appointment...</option>
+                        {% for appt in appointments %}
+                        <option value="{{ appt.id }}">{{ appt.patient_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Patient Name</label>
+                    <input type="text" name="patient_name" placeholder="Patient full name" required>
+                </div>
+                <div class="form-group">
+                    <label>Medication</label>
+                    <input type="text" name="medication" placeholder="e.g. Amoxicillin 500mg" required>
+                </div>
+                <div class="form-group">
+                    <label>Dosage</label>
+                    <input type="text" name="dosage" placeholder="e.g. 3 times daily for 7 days">
+                </div>
+                <div class="form-group full">
+                    <label>Instructions</label>
+                    <textarea name="instructions" placeholder="Additional instructions for the patient..."></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">Write Prescription</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        {% if prescriptions %}
+        <table>
+            <thead><tr><th>#</th><th>Patient</th><th>Medication</th><th>Dosage</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for p in prescriptions %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ p.patient_name }}</strong></td>
+                    <td>{{ p.medication }}</td>
+                    <td style="color: var(--nh-muted);">{{ p.dosage or '—' }}</td>
+                    <td><span class="badge {{ p.status }}">{{ p.status }}</span></td>
+                    <td style="color: var(--nh-muted);">{{ p.created_at.strftime('%d %b %Y') if p.created_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center; padding: 60px; color: var(--nh-muted);">
+            <div style="font-size:48px; margin-bottom:12px;">💊</div>
+            <p>No prescriptions yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

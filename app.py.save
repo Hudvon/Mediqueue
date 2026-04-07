@@ -1,0 +1,166 @@
+from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask_mysqldb import MySQL
+from flask_bcrypt import Bcrypt
+import secrets
+from datetime import datetime, timedelta
+
+app = Flask(__name__)
+
+app.config['SECRET_KEY'] = 'supersecretkey'
+
+# MySQL Configuration
+app.config['MYSQL_HOST'] = 'localhost'
+app.config['MYSQL_USER'] = 'mediqueue_user'
+app.config['MYSQL_PASSWORD'] = 'Dabnubby665'
+app.config['MYSQL_DB'] = 'mediqueue'
+
+mysql = MySQL(app)
+bcrypt = Bcrypt(app)
+
+# ----------------------
+# Home Route
+# ----------------------
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+# ----------------------
+# Register Route
+# ----------------------
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        name = request.form["name"]
+        email = request.form["email"]
+        password = request.form["password"]
+
+        hashed_password = bcrypt.generate_password_hash(password).decode("utf-8")
+
+        cur = mysql.connection.cursor()
+        cur.execute(
+            "INSERT INTO users (name, email, password) VALUES (%s, %s, %s)",
+            (name, email, hashed_password)
+        )
+        mysql.connection.commit()
+        cur.close()
+
+        flash("Registration Successful!", "success")
+        return redirect(url_for("login"))
+
+    return render_template("register.html")
+
+
+# ----------------------
+# Login Route
+# ----------------------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form["email"]
+        password = request.form["password"]
+
+        cur = mysql.connection.cursor()
+        cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+        user = cur.fetchone()
+        cur.close()
+
+        if user and bcrypt.check_password_hash(user[3], password):
+            session["user_id"] = user[0]
+            session["user_name"] = user[1]
+            flash("Login Successful!", "success")
+            return redirect(url_for("dashboard"))
+        else:
+            flash("Invalid email or password", "danger")
+
+    return render_template("login.html")
+
+
+# ----------------------
+# Dashboard Route
+# ----------------------
+@app.route("/dashboard")
+def dashboard():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    return render_template("dashboard.html")
+
+
+# ----------------------
+# Logout Route
+# ----------------------
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+# ----------------------
+# Forgot Password Route
+# ----------------------
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = request.form["email"]
+
+        cur = mysql.connection.cursor()
+        cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+        user = cur.fetchone()
+
+        if user:
+            token = secrets.token_hex(16)
+            expiry = datetime.now() + timedelta(minutes=15)
+
+            cur.execute(
+                "UPDATE users SET reset_token=%s, token_expiry=%s WHERE email=%s",
+                (token, expiry, email)
+            )
+            mysql.connection.commit()
+
+            reset_link = url_for("reset_password", token=token, _external=True)
+            flash(f"Password reset link (demo): {reset_link}", "info")
+        else:
+            flash("Email not found", "danger")
+
+        cur.close()
+
+    return render_template("forgot_password.html")
+
+
+# ----------------------
+# Reset Password Route
+# ----------------------
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    cur = mysql.connection.cursor()
+    cur.execute(
+        "SELECT * FROM users WHERE reset_token=%s AND token_expiry > %s",
+        (token, datetime.now())
+    )
+    user = cur.fetchone()
+
+    if not user:
+        cur.close()
+        return "Invalid or expired token"
+
+    if request.method == "POST":
+        new_password = request.form["password"]
+        hashed_password = bcrypt.generate_password_hash(new_password).decode("utf-8")
+
+        cur.execute(
+            "UPDATE users SET password=%s, reset_token=NULL, token_expiry=NULL WHERE id=%s",
+            (hashed_password, user[0])
+        )
+        mysql.connection.commit()
+        cur.close()
+
+        flash("Password reset successful!", "success")
+        return redirect(url_for("login"))
+
+    cur.close()
+    return render_template("reset_password.html")
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

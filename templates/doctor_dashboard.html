@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Dashboard – MediQueue{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-page { padding: 40px 60px; }
+    .dash-header { margin-bottom: 36px; }
+    .dash-header h1 {
+        font-family: 'Playfair Display', serif;
+        font-size: 32px;
+        color: var(--nh-blue);
+        margin-bottom: 6px;
+    }
+    .dash-header p { font-size: 15px; color: var(--nh-muted); }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 36px;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 14px;
+        padding: 24px;
+        border: 1.5px solid var(--nh-border);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+    .stat-icon {
+        width: 52px; height: 52px;
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px;
+        flex-shrink: 0;
+    }
+    .stat-icon.green { background: var(--nh-green-light); }
+    .stat-icon.blue { background: #dbeafe; }
+    .stat-icon.amber { background: #fef3c7; }
+    .stat-info .val {
+        font-family: 'Playfair Display', serif;
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--nh-blue);
+        line-height: 1;
+        margin-bottom: 4px;
+    }
+    .stat-info .lbl { font-size: 13px; color: var(--nh-muted); }
+
+    .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+    .action-card {
+        background: white;
+        border-radius: 14px;
+        padding: 28px;
+        border: 1.5px solid var(--nh-border);
+        text-decoration: none;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        position: relative;
+        overflow: hidden;
+    }
+    .action-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 4px;
+        background: #1e40af;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.25s;
+    }
+    .action-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,0.09); border-color: #3b82f6; }
+    .action-card:hover::before { transform: scaleX(1); }
+    .action-icon {
+        font-size: 28px;
+        width: 56px; height: 56px;
+        background: #dbeafe;
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .action-card h3 { font-size: 16px; font-weight: 600; color: var(--nh-blue); }
+    .action-card p { font-size: 13px; color: var(--nh-muted); line-height: 1.5; }
+    .action-arrow { font-size: 18px; color: #3b82f6; margin-top: auto; }
+
+    @media (max-width: 900px) {
+        .dashboard-page { padding: 24px; }
+        .stats-grid, .actions-grid { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+
+    <div class="dash-header">
+        <h1>Doctor Dashboard</h1>
+        <p>Welcome, <strong>Dr. {{ session['user_name'] }}</strong>. Here's your overview for today.</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon blue">📅</div>
+            <div class="stat-info">
+                <div class="val">{{ stats.today_appointments if stats else '—' }}</div>
+                <div class="lbl">Today's Appointments</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon green">✅</div>
+            <div class="stat-info">
+                <div class="val">{{ stats.completed if stats else '—' }}</div>
+                <div class="lbl">Completed This Week</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon amber">💊</div>
+            <div class="stat-info">
+                <div class="val">{{ stats.prescriptions if stats else '—' }}</div>
+                <div class="lbl">Active Prescriptions</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions-grid">
+        <a href="{{ url_for('doctor_appointments') }}" class="action-card">
+            <div class="action-icon">📋</div>
+            <h3>My Appointments</h3>
+            <p>View your full appointment schedule and update patient statuses.</p>
+            <div class="action-arrow">→</div>
+        </a>
+        <a href="{{ url_for('doctor_prescriptions') }}" class="action-card">
+            <div class="action-icon">💊</div>
+            <h3>Prescriptions</h3>
+            <p>Write new prescriptions and view all prescriptions you have issued.</p>
+            <div class="action-arrow">→</div>
+        </a>
+        <a href="{{ url_for('doctor_notes') }}" class="action-card">
+            <div class="action-icon">📝</div>
+            <h3>Patient Notes</h3>
+            <p>Add and review clinical notes for your patients after each appointment.</p>
+            <div class="action-arrow">→</div>
+        </a>
+
+        <a href="{{ url_for('doctor_profile') }}" class="action-card">
+            <div class="action-icon">👤</div>
+            <h3>My Profile</h3>
+            <p>Update your specialty, bio and appointment duration visible to patients.</p>
+            <div class="action-arrow">→</div>
+        </a>
+    </div>
+
+</div>
+{% endblock %}

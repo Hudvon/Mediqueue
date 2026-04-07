@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}My Appointments – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .page-header p { font-size: 14px; color: var(--nh-muted); margin-top: 4px; }
+    .header-btns { display: flex; gap: 10px; }
+    .btn-book { padding: 10px 22px; background: var(--nh-green); color: white; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+    .btn-print { padding: 10px 18px; background: var(--nh-blue); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .filter-bar { background: white; border-radius: 12px; border: 1.5px solid var(--nh-border); padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .search-input { flex: 1; min-width: 180px; padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; }
+    .search-input:focus { border-color: var(--nh-green); }
+    .filter-select, .date-input { padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; background: white; }
+    .filter-select:focus, .date-input:focus { border-color: var(--nh-green); }
+    .btn-clear { padding: 9px 14px; background: #f3f4f6; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--nh-muted); font-family: 'DM Sans', sans-serif; }
+    .results-count { font-size: 13px; color: var(--nh-muted); margin-bottom: 12px; }
+    .results-count span { font-weight: 600; color: var(--nh-blue); }
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+    thead th:hover { background: #1e4a7a; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody tr.hidden { display: none; }
+    tbody td { padding: 14px 20px; font-size: 14px; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+    .badge.pending   { background: #fef3c7; color: #92400e; }
+    .badge.confirmed { background: #dbeafe; color: #1e40af; }
+    .badge.completed { background: #d1fae5; color: #065f46; }
+    .badge.cancelled { background: #fee2e2; color: #991b1b; }
+    .empty-state { text-align: center; padding: 60px; color: var(--nh-muted); }
+    @media print { .filter-bar, .btn-print, .btn-book, nav, footer { display: none !important; } .page { padding: 0; } }
+    @media (max-width: 900px) { .page { padding: 24px; } thead th, tbody td { padding: 10px 12px; } .header-btns { flex-direction: column; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div><h1>My Appointments</h1><p>All your appointments at Nairobi Hospital</p></div>
+        <div class="header-btns">
+            <button class="btn-print" onclick="window.print()">🖨️ Print</button>
+            <a href="{{ url_for('book_appointment') }}" class="btn-book">+ Book New</a>
+        </div>
+    </div>
+    <div class="filter-bar">
+        <input class="search-input" type="text" id="searchInput" placeholder="🔍  Search by doctor name..." oninput="filterTable()">
+        <select class="filter-select" id="statusFilter" onchange="filterTable()">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+        </select>
+        <input class="date-input" type="date" id="dateFilter" onchange="filterTable()">
+        <button class="btn-clear" onclick="clearFilters()">✕ Clear</button>
+    </div>
+    <div class="results-count">Showing <span id="resultCount">{{ appointments|length }}</span> of {{ appointments|length }} appointments</div>
+    <div class="table-wrap">
+        {% if appointments %}
+        <table>
+            <thead><tr>
+                <th>#</th>
+                <th onclick="sortTable(1)">Doctor ↕</th>
+                <th onclick="sortTable(2)">Date ↕</th>
+                <th>Time</th>
+                <th onclick="sortTable(4)">Status ↕</th>
+            </tr></thead>
+            <tbody id="apptBody">
+                {% for appt in appointments %}
+                <tr data-search="{{ appt.doctor_name|lower }}"
+                    data-status="{{ appt.status }}"
+                    data-date="{{ appt.appointment_date }}">
+                    <td>{{ loop.index }}</td>
+                    <td><strong>Dr. {{ appt.doctor_name }}</strong></td>
+                    <td>{{ appt.appointment_date }}</td>
+                    <td>{{ appt.appointment_time }}</td>
+                    <td><span class="badge {{ appt.status }}">{{ appt.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div style="font-size:48px;margin-bottom:12px;">📅</div>
+            <p>You have no appointments yet. <a href="{{ url_for('book_appointment') }}" style="color:var(--nh-green);font-weight:600;">Book one now →</a></p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const date   = document.getElementById('dateFilter').value;
+    const rows   = document.querySelectorAll('#apptBody tr');
+    let count = 0;
+    rows.forEach(row => {
+        const m1 = !search || row.dataset.search.includes(search);
+        const m2 = !status || row.dataset.status === status;
+        const m3 = !date   || row.dataset.date === date;
+        if (m1 && m2 && m3) { row.classList.remove('hidden'); count++; }
+        else { row.classList.add('hidden'); }
+    });
+    document.getElementById('resultCount').textContent = count;
+}
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('dateFilter').value = '';
+    filterTable();
+}
+let sortDir = {};
+function sortTable(col) {
+    const tbody = document.getElementById('apptBody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    sortDir[col] = !sortDir[col];
+    rows.sort((a, b) => {
+        const av = a.cells[col]?.textContent.trim() || '';
+        const bv = b.cells[col]?.textContent.trim() || '';
+        return sortDir[col] ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+{% endblock %}

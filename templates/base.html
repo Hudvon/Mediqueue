@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MediQueue – Nairobi Hospital{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --nh-green: #1a6b3c;
+            --nh-green-light: #e8f5ee;
+            --nh-green-mid: #2e8b57;
+            --nh-blue: #1a3a5c;
+            --nh-accent: #0d9e5c;
+            --nh-black: #111;
+            --nh-muted: #5a6a62;
+            --nh-gray: #f4f6f5;
+            --nh-white: #ffffff;
+            --nh-border: #e0ede6;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            color: var(--nh-black);
+            background: var(--nh-gray);
+            min-height: 100vh;
+        }
+
+        /* ===== NAVBAR ===== */
+        .main-nav {
+            background: white;
+            border-bottom: 2px solid var(--nh-green-light);
+            padding: 0 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 68px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        .nav-logo-icon {
+            width: 40px; height: 40px;
+            background: var(--nh-green);
+            border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            color: white;
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .nav-logo-text strong {
+            display: block;
+            font-family: 'Playfair Display', serif;
+            font-size: 16px;
+            color: var(--nh-green);
+            line-height: 1.2;
+        }
+        .nav-logo-text span {
+            font-size: 11px;
+            color: var(--nh-muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .nav-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-center a {
+            text-decoration: none;
+            color: var(--nh-muted);
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .nav-center a:hover {
+            background: var(--nh-green-light);
+            color: var(--nh-green);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: var(--nh-green);
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .nav-user-info { line-height: 1.3; }
+        .nav-user-info strong {
+            display: block;
+            font-size: 13px;
+            color: var(--nh-black);
+        }
+        .nav-role-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .role-admin { background: #fef3c7; color: #92400e; }
+        .role-doctor { background: #dbeafe; color: #1e40af; }
+        .role-patient { background: #d1fae5; color: #065f46; }
+        .role-receptionist { background: #ede9fe; color: #5b21b6; }
+
+        .btn-nav-logout {
+            padding: 7px 18px;
+            border: 1.5px solid var(--nh-border);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--nh-muted);
+            text-decoration: none;
+            transition: all 0.2s;
+            background: white;
+        }
+        .btn-nav-logout:hover {
+            border-color: #e74c3c;
+            color: #e74c3c;
+            background: #fef2f2;
+        }
+
+        .btn-nav-primary {
+            padding: 7px 18px;
+            background: var(--nh-green);
+            color: white;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .btn-nav-primary:hover { background: var(--nh-green-mid); }
+
+        .btn-nav-outline {
+            padding: 7px 18px;
+            border: 1.5px solid var(--nh-green);
+            color: var(--nh-green);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.2s;
+            background: white;
+        }
+        .btn-nav-outline:hover { background: var(--nh-green-light); }
+
+        .nav-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--nh-border);
+        }
+
+        /* ===== FLASH MESSAGES ===== */
+        .flash-container {
+            padding: 0 60px;
+            margin-top: 16px;
+        }
+        .flash {
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .flash.success { background: #d1fae5; color: #065f46; border-left: 4px solid #10b981; }
+        .flash.error, .flash.danger { background: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; }
+        .flash.warning { background: #fef3c7; color: #92400e; border-left: 4px solid #f59e0b; }
+        .flash.info { background: #dbeafe; color: #1e40af; border-left: 4px solid #3b82f6; }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            min-height: calc(100vh - 68px);
+        }
+
+        /* ===== FOOTER ===== */
+        .main-footer {
+            background: #0d1f14;
+            color: rgba(255,255,255,0.5);
+            text-align: center;
+            padding: 20px 60px;
+            font-size: 13px;
+            margin-top: 60px;
+        }
+        .main-footer span { color: #5ee8a0; }
+
+        @media (max-width: 768px) {
+            .main-nav { padding: 0 20px; }
+            .flash-container { padding: 0 20px; }
+            .nav-center { display: none; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if request.endpoint != 'index' %}
+<!-- NAVBAR — hidden on homepage which has its own -->
+<nav class="main-nav">
+    <a href="{{ url_for('index') }}" class="nav-logo">
+        <div class="nav-logo-icon">N</div>
+        <div class="nav-logo-text">
+            <strong>Nairobi Hospital</strong>
+            <span>MediQueue</span>
+        </div>
+    </a>
+
+    {% if 'user_id' in session %}
+    <div class="nav-center">
+        {% if session['role'] == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('add_doctor') }}">Add Doctor</a>
+            <a href="{{ url_for('book') }}">Book Appointment</a>
+        {% elif session['role'] == 'doctor' %}
+            <a href="{{ url_for('doctor_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('doctor_appointments') }}">My Appointments</a>
+        {% elif session['role'] == 'patient' %}
+            <a href="{{ url_for('patient_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('book_appointment') }}">Book Appointment</a>
+        {% elif session['role'] == 'receptionist' %}
+            <a href="{{ url_for('reception_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('book') }}">Book Appointment</a>
+        {% endif %}
+    </div>
+
+    <div class="nav-right">
+        <div class="nav-user">
+            <div class="nav-avatar">
+                {{ session['user_name'][0].upper() if session['user_name'] else 'U' }}
+            </div>
+            <div class="nav-user-info">
+                <strong>{{ session['user_name'] }}</strong>
+                <span class="nav-role-badge role-{{ session['role'] }}">{{ session['role'] }}</span>
+            </div>
+        </div>
+        <div class="nav-divider"></div>
+        <a href="{{ url_for('change_password') }}" class="btn-nav-outline" style="font-size:12px;">🔒 Change Password</a>
+        <a href="{{ url_for('logout') }}" class="btn-nav-logout">Logout</a>
+    </div>
+
+    {% else %}
+    <div class="nav-right">
+        <a href="{{ url_for('login') }}" class="btn-nav-outline">Login</a>
+        <a href="{{ url_for('register') }}" class="btn-nav-primary">Register</a>
+    </div>
+    {% endif %}
+</nav>
+{% endif %}
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container">
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+    {% block content %}{% endblock %}
+</div>
+
+<!-- FOOTER -->
+<footer class="main-footer">
+    © 2025 <span>Nairobi Hospital</span> · MediQueue System · All rights reserved.
+</footer>
+
+</body>
+</html>

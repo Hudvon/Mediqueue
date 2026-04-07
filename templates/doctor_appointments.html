@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}My Appointments – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .page-header p { font-size: 14px; color: var(--nh-muted); margin-top: 4px; }
+
+    /* Search & Filter Bar */
+    .filter-bar { background: white; border-radius: 12px; border: 1.5px solid var(--nh-border); padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .search-input { flex: 1; min-width: 200px; padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+    .search-input:focus { border-color: var(--nh-green); }
+    .filter-select { padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; background: white; color: var(--nh-black); cursor: pointer; transition: border-color 0.2s; }
+    .filter-select:focus { border-color: var(--nh-green); }
+    .date-input { padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; color: var(--nh-black); transition: border-color 0.2s; }
+    .date-input:focus { border-color: var(--nh-green); }
+    .btn-clear { padding: 9px 16px; background: #f3f4f6; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--nh-muted); font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+    .btn-clear:hover { background: #e5e7eb; }
+
+    /* Results count */
+    .results-count { font-size: 13px; color: var(--nh-muted); margin-bottom: 12px; }
+    .results-count span { font-weight: 600; color: var(--nh-blue); }
+
+    /* Print button */
+    .btn-print { padding: 9px 18px; background: var(--nh-blue); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-print:hover { background: #1e4a7a; }
+
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; user-select: none; }
+    thead th:hover { background: #1e4a7a; }
+    thead th .sort-icon { margin-left: 4px; opacity: 0.6; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody tr.hidden { display: none; }
+    tbody td { padding: 14px 20px; font-size: 14px; color: var(--nh-black); }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+    .badge.pending   { background: #fef3c7; color: #92400e; }
+    .badge.confirmed { background: #dbeafe; color: #1e40af; }
+    .badge.completed { background: #d1fae5; color: #065f46; }
+    .badge.cancelled { background: #fee2e2; color: #991b1b; }
+    .action-links a { font-size: 12px; font-weight: 600; text-decoration: none; margin-right: 8px; padding: 4px 10px; border-radius: 6px; }
+    .action-links .complete { background: #d1fae5; color: #065f46; }
+    .action-links .cancel   { background: #fee2e2; color: #991b1b; }
+    .action-links .confirm  { background: #dbeafe; color: #1e40af; }
+    .empty-state { text-align: center; padding: 60px; color: var(--nh-muted); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+    @media print {
+        .filter-bar, .btn-print, .action-links, nav, footer { display: none !important; }
+        .page { padding: 0; }
+        .table-wrap { border: none; }
+    }
+    @media (max-width: 900px) { .page { padding: 24px; } thead th, tbody td { padding: 10px 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div>
+            <h1>My Appointments</h1>
+            <p>All patient appointments assigned to you</p>
+        </div>
+        <button class="btn-print" onclick="window.print()">🖨️ Print</button>
+    </div>
+
+    <!-- SEARCH & FILTER BAR -->
+    <div class="filter-bar">
+        <input class="search-input" type="text" id="searchInput" placeholder="🔍  Search by patient name..." oninput="filterTable()">
+        <select class="filter-select" id="statusFilter" onchange="filterTable()">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+        </select>
+        <input class="date-input" type="date" id="dateFilter" onchange="filterTable()">
+        <button class="btn-clear" onclick="clearFilters()">✕ Clear</button>
+    </div>
+
+    <div class="results-count">Showing <span id="resultCount">{{ appointments|length }}</span> of {{ appointments|length }} appointments</div>
+
+    <div class="table-wrap">
+        {% if appointments %}
+        <table id="apptTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th onclick="sortTable(1)">Patient <span class="sort-icon">↕</span></th>
+                    <th>Phone</th>
+                    <th onclick="sortTable(3)">Date <span class="sort-icon">↕</span></th>
+                    <th>Time</th>
+                    <th onclick="sortTable(5)">Status <span class="sort-icon">↕</span></th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="apptBody">
+                {% for appt in appointments %}
+                <tr data-patient="{{ appt.patient_name|lower }}"
+                    data-status="{{ appt.status }}"
+                    data-date="{{ appt.appointment_date }}">
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ appt.patient_name }}</strong></td>
+                    <td style="color:var(--nh-muted);">{{ appt.patient_phone or '—' }}</td>
+                    <td>{{ appt.appointment_date }}</td>
+                    <td>{{ appt.appointment_time }}</td>
+                    <td><span class="badge {{ appt.status }}">{{ appt.status }}</span></td>
+                    <td>
+                        <div class="action-links">
+                            {% if appt.status == 'pending' %}
+                            <a href="{{ url_for('update_status', id=appt.id, status='confirmed') }}" class="confirm">Confirm</a>
+                            {% endif %}
+                            {% if appt.status != 'completed' and appt.status != 'cancelled' %}
+                            <a href="{{ url_for('update_status', id=appt.id, status='completed') }}" class="complete">Complete</a>
+                            <a href="{{ url_for('update_status', id=appt.id, status='cancelled') }}" class="cancel">Cancel</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">📅</div>
+            <p>No appointments found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const date   = document.getElementById('dateFilter').value;
+    const rows   = document.querySelectorAll('#apptBody tr');
+    let count = 0;
+    rows.forEach(row => {
+        const matchSearch = !search || row.dataset.patient.includes(search);
+        const matchStatus = !status || row.dataset.status === status;
+        const matchDate   = !date   || row.dataset.date === date;
+        if (matchSearch && matchStatus && matchDate) {
+            row.classList.remove('hidden'); count++;
+        } else {
+            row.classList.add('hidden');
+        }
+    });
+    document.getElementById('resultCount').textContent = count;
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value  = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('dateFilter').value   = '';
+    filterTable();
+}
+
+let sortDir = {};
+function sortTable(col) {
+    const tbody = document.getElementById('apptBody');
+    const rows  = Array.from(tbody.querySelectorAll('tr'));
+    sortDir[col] = !sortDir[col];
+    rows.sort((a, b) => {
+        const aVal = a.cells[col]?.textContent.trim() || '';
+        const bVal = b.cells[col]?.textContent.trim() || '';
+        return sortDir[col] ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+{% endblock %}

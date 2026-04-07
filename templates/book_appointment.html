@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .form-page { min-height: calc(100vh - 68px); padding: 40px 60px; display: flex; gap: 40px; align-items: flex-start; justify-content: center; }
+
+    .booking-form { background: white; border-radius: 16px; border: 1.5px solid var(--nh-border); padding: 36px 40px; width: 100%; max-width: 520px; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+    .booking-form h2 { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--nh-blue); margin-bottom: 6px; }
+    .booking-form p.sub { font-size: 14px; color: var(--nh-muted); margin-bottom: 28px; }
+
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--nh-blue); margin-bottom: 7px; }
+    .form-group input, .form-group select {
+        width: 100%; padding: 11px 16px; border: 1.5px solid var(--nh-border);
+        border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+        color: var(--nh-black); background: white; outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--nh-green); box-shadow: 0 0 0 3px rgba(26,107,60,0.08); }
+    .form-group input::placeholder { color: #aab8b0; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* Doctor card shown after selecting */
+    .doctor-card { display: none; background: var(--nh-green-light); border: 1.5px solid #a7d9bc; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; }
+    .doctor-card.show { display: flex; gap: 16px; align-items: flex-start; }
+    .doctor-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--nh-green); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+    .doctor-info h4 { font-size: 15px; font-weight: 600; color: var(--nh-blue); margin-bottom: 2px; }
+    .doctor-info .specialty-tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--nh-accent); background: white; padding: 2px 10px; border-radius: 10px; margin-bottom: 6px; }
+    .doctor-info p { font-size: 13px; color: var(--nh-muted); line-height: 1.5; }
+
+    /* Clash warning */
+    .clash-warning { display: none; background: #fef3c7; border: 1.5px solid #f59e0b; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; }
+    .clash-warning.show { display: block; }
+    .clash-warning h4 { font-size: 14px; font-weight: 700; color: #92400e; margin-bottom: 6px; }
+    .clash-warning p { font-size: 13px; color: #92400e; line-height: 1.6; margin-bottom: 10px; }
+    .suggested-times { display: flex; gap: 8px; flex-wrap: wrap; }
+    .time-chip { padding: 6px 14px; background: white; border: 1.5px solid #f59e0b; border-radius: 20px; font-size: 13px; font-weight: 600; color: #92400e; cursor: pointer; transition: all 0.2s; }
+    .time-chip:hover { background: #f59e0b; color: white; }
+
+    .btn-submit { width: 100%; padding: 13px; background: var(--nh-green); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: background 0.2s; margin-top: 4px; }
+    .btn-submit:hover { background: var(--nh-green-mid); }
+    .btn-submit:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    /* Doctors sidebar */
+    .doctors-sidebar { width: 280px; flex-shrink: 0; }
+    .doctors-sidebar h3 { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--nh-blue); margin-bottom: 16px; }
+    .doc-list-card { background: white; border-radius: 12px; border: 1.5px solid var(--nh-border); padding: 16px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s; }
+    .doc-list-card:hover { border-color: var(--nh-green); box-shadow: 0 4px 16px rgba(26,107,60,0.08); }
+    .doc-list-card.active { border-color: var(--nh-green); background: var(--nh-green-light); }
+    .doc-list-name { font-size: 14px; font-weight: 600; color: var(--nh-blue); margin-bottom: 3px; }
+    .doc-list-spec { font-size: 12px; color: var(--nh-accent); font-weight: 500; }
+    .doc-list-bio { font-size: 12px; color: var(--nh-muted); margin-top: 6px; line-height: 1.5; }
+
+    @media (max-width: 900px) {
+        .form-page { flex-direction: column; padding: 24px; }
+        .doctors-sidebar { width: 100%; order: -1; }
+        .form-row { grid-template-columns: 1fr; }
+        .booking-form { padding: 24px; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="form-page">
+
+    <!-- MAIN BOOKING FORM -->
+    <div class="booking-form">
+        <h2>Book Appointment</h2>
+        <p class="sub">Schedule your visit with one of our specialist doctors</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}{% for category, message in messages %}
+            <div class="flash {{ category }}" style="margin-bottom:16px;">{{ message }}</div>
+          {% endfor %}{% endif %}
+        {% endwith %}
+
+        <!-- Doctor info card (shown after selection) -->
+        <div class="doctor-card" id="doctorCard">
+            <div class="doctor-avatar" id="doctorInitial">D</div>
+            <div class="doctor-info">
+                <h4 id="doctorCardName">Dr. Name</h4>
+                <span class="specialty-tag" id="doctorCardSpec">Specialty</span>
+                <p id="doctorCardBio"></p>
+            </div>
+        </div>
+
+        <!-- Clash warning -->
+        <div class="clash-warning" id="clashWarning">
+            <h4>⚠️ This time slot is unavailable</h4>
+            <p id="clashMsg">The doctor is already booked at this time. Based on the appointment duration, they are estimated to be free around <strong id="freeTime"></strong>. Try one of these suggested times:</p>
+            <div class="suggested-times" id="suggestedTimes"></div>
+        </div>
+
+        <form method="POST" id="bookingForm">
+            {% if session['role'] != 'patient' %}
+            <div class="form-group">
+                <label>Patient Full Name</label>
+                <input type="text" name="patient_name" placeholder="Patient's full name" required>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="text" name="patient_phone" placeholder="e.g. +254 712 345 678" required>
+            </div>
+
+            <div class="form-group">
+                <label>Select Doctor</label>
+                <select name="doctor_id" id="doctorSelect" onchange="onDoctorChange(this)" required>
+                    <option value="">Choose a specialist...</option>
+                    {% for doctor in doctors %}
+                    <option value="{{ doctor.id }}"
+                            data-name="{{ doctor.name }}"
+                            data-spec="{{ doctor.specialty or 'General Medicine' }}"
+                            data-bio="{{ doctor.bio or '' }}"
+                            data-duration="{{ doctor.default_duration or 30 }}">
+                        Dr. {{ doctor.name }}{% if doctor.specialty %} — {{ doctor.specialty }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Appointment Date</label>
+                    <input type="date" name="date" id="dateInput" onchange="checkClash()" required
+                           min="{{ today }}">
+                </div>
+                <div class="form-group">
+                    <label>Appointment Time</label>
+                    <input type="time" name="time" id="timeInput" onchange="checkClash()" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">Book Appointment</button>
+        </form>
+    </div>
+
+    <!-- DOCTORS SIDEBAR -->
+    <div class="doctors-sidebar">
+        <h3>Our Specialists</h3>
+        {% for doctor in doctors %}
+        <div class="doc-list-card" onclick="selectDoctor('{{ doctor.id }}')">
+            <div class="doc-list-name">Dr. {{ doctor.name }}</div>
+            <div class="doc-list-spec">{{ doctor.specialty or 'General Medicine' }}</div>
+            {% if doctor.bio %}
+            <div class="doc-list-bio">{{ doctor.bio[:80] }}{% if doctor.bio|length > 80 %}...{% endif %}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+// Doctor data from Jinja
+const doctors = {
+    {% for doctor in doctors %}
+    '{{ doctor.id }}': {
+        name: '{{ doctor.name }}',
+        spec: '{{ doctor.specialty or "General Medicine" }}',
+        bio: `{{ doctor.bio or '' }}`,
+        duration: {{ doctor.default_duration or 30 }}
+    },
+    {% endfor %}
+};
+
+function onDoctorChange(select) {
+    const id = select.value;
+    updateDoctorCard(id);
+    checkClash();
+}
+
+function selectDoctor(id) {
+    const select = document.getElementById('doctorSelect');
+    select.value = id;
+    updateDoctorCard(id);
+    // Highlight active card
+    document.querySelectorAll('.doc-list-card').forEach(c => c.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    checkClash();
+}
+
+function updateDoctorCard(id) {
+    const card = document.getElementById('doctorCard');
+    if (!id || !doctors[id]) { card.classList.remove('show'); return; }
+    const d = doctors[id];
+    document.getElementById('doctorInitial').textContent = d.name[0].toUpperCase();
+    document.getElementById('doctorCardName').textContent = 'Dr. ' + d.name;
+    document.getElementById('doctorCardSpec').textContent = d.spec;
+    document.getElementById('doctorCardBio').textContent = d.bio || 'No bio available.';
+    card.classList.add('show');
+}
+
+function checkClash() {
+    const doctorId = document.getElementById('doctorSelect').value;
+    const date     = document.getElementById('dateInput').value;
+    const time     = document.getElementById('timeInput').value;
+
+    if (!doctorId || !date || !time) return;
+
+    fetch(`/check-clash?doctor_id=${doctorId}&date=${date}&time=${time}`)
+        .then(r => r.json())
+        .then(data => {
+            const warning  = document.getElementById('clashWarning');
+            const submitBtn = document.getElementById('submitBtn');
+            if (data.clash) {
+                document.getElementById('freeTime').textContent = data.free_at;
+                document.getElementById('clashMsg').innerHTML =
+                    `The doctor is already booked at this time. Based on the appointment duration, ` +
+                    `they are estimated to be free around <strong>${data.free_at}</strong>. ` +
+                    `Try one of these suggested times:`;
+                const suggested = document.getElementById('suggestedTimes');
+                suggested.innerHTML = '';
+                data.suggestions.forEach(t => {
+                    const chip = document.createElement('span');
+                    chip.className = 'time-chip';
+                    chip.textContent = t;
+                    chip.onclick = () => {
+                        document.getElementById('timeInput').value = t;
+                        warning.classList.remove('show');
+                        submitBtn.disabled = false;
+                    };
+                    suggested.appendChild(chip);
+                });
+                warning.classList.add('show');
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Select an available time above';
+            } else {
+                warning.classList.remove('show');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Book Appointment';
+            }
+        })
+        .catch(() => {});
+}
+</script>
+{% endblock %}

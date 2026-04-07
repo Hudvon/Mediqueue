@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Nairobi Hospital – MediQueue{% endblock %}
+
+{% block content %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --nh-green: #1a6b3c;
+    --nh-green-light: #e8f5ee;
+    --nh-green-mid: #2e8b57;
+    --nh-blue: #1a3a5c;
+    --nh-blue-light: #e6f0fa;
+    --nh-accent: #0d9e5c;
+    --nh-black: #111;
+    --nh-gray: #f4f6f5;
+    --nh-muted: #5a6a62;
+    --nh-white: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; color: var(--nh-black); background: var(--nh-white); overflow-x: hidden; }
+
+  .topbar { background: var(--nh-green); color: white; font-size: 13px; padding: 8px 60px; display: flex; justify-content: space-between; align-items: center; }
+  .topbar a { color: #a8dfc0; text-decoration: none; margin-left: 18px; }
+  .topbar a:hover { color: white; }
+
+  .navbar { background: white; padding: 18px 60px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--nh-green-light); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .logo-icon { width: 44px; height: 44px; background: var(--nh-green); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 22px; font-weight: 700; font-family: 'Playfair Display', serif; }
+  .logo-text strong { display: block; font-family: 'Playfair Display', serif; font-size: 18px; color: var(--nh-green); }
+  .logo-text span { font-size: 11px; color: var(--nh-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .nav-links { display: flex; align-items: center; gap: 32px; }
+  .nav-links a { text-decoration: none; color: var(--nh-black); font-size: 14px; font-weight: 500; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--nh-green); }
+  .nav-cta { display: flex; gap: 10px; }
+  .btn-outline { padding: 9px 22px; border: 1.5px solid var(--nh-green); color: var(--nh-green); border-radius: 6px; font-size: 14px; font-weight: 500; text-decoration: none; transition: all 0.2s; background: white; }
+  .btn-outline:hover { background: var(--nh-green-light); }
+  .btn-primary { padding: 9px 22px; background: var(--nh-green); color: white; border-radius: 6px; font-size: 14px; font-weight: 500; text-decoration: none; transition: background 0.2s; border: none; cursor: pointer; }
+  .btn-primary:hover { background: var(--nh-green-mid); }
+
+  .hero { background: linear-gradient(135deg, #0d3d22 0%, #1a6b3c 50%, #1a3a5c 100%); color: white; padding: 90px 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; min-height: 560px; position: relative; overflow: hidden; }
+  .hero::before { content: ''; position: absolute; top: -80px; right: -80px; width: 400px; height: 400px; border-radius: 50%; background: rgba(255,255,255,0.04); }
+  .hero-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); padding: 6px 16px; border-radius: 20px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 24px; color: #a8dfc0; }
+  .hero h1 { font-family: 'Playfair Display', serif; font-size: 52px; line-height: 1.15; margin-bottom: 22px; font-weight: 700; }
+  .hero h1 span { color: #5ee8a0; }
+  .hero p { font-size: 17px; line-height: 1.75; color: rgba(255,255,255,0.8); margin-bottom: 36px; max-width: 480px; }
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn-hero-primary { padding: 14px 32px; background: white; color: var(--nh-green); border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+  .btn-hero-primary:hover { background: #e8f5ee; }
+  .btn-hero-outline { padding: 14px 32px; border: 1.5px solid rgba(255,255,255,0.4); color: white; border-radius: 8px; font-size: 15px; font-weight: 500; text-decoration: none; transition: all 0.2s; }
+  .btn-hero-outline:hover { background: rgba(255,255,255,0.08); }
+
+  .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; position: relative; z-index: 1; }
+  .stat-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 28px 24px; backdrop-filter: blur(10px); }
+  .stat-card .num { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 700; color: #5ee8a0; line-height: 1; margin-bottom: 6px; }
+  .stat-card .label { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.4; }
+  .stat-card.blue-card { background: rgba(26,58,92,0.5); border-color: rgba(100,160,255,0.2); grid-column: span 2; display: flex; align-items: center; gap: 20px; }
+  .stat-card.blue-card .icon { width: 52px; height: 52px; background: rgba(100,160,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+  .stat-card.blue-card .text strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .stat-card.blue-card .text span { font-size: 13px; color: rgba(255,255,255,0.65); }
+
+  .stats-bar { background: var(--nh-blue); color: white; display: grid; grid-template-columns: repeat(4,1fr); }
+  .stats-bar-item { padding: 28px 40px; border-right: 1px solid rgba(255,255,255,0.1); text-align: center; }
+  .stats-bar-item:last-child { border-right: none; }
+  .stats-bar-item .val { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; color: #5ee8a0; }
+  .stats-bar-item .desc { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+  section { padding: 80px 60px; }
+  .section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--nh-accent); font-weight: 600; margin-bottom: 10px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 38px; font-weight: 700; color: var(--nh-blue); line-height: 1.2; margin-bottom: 16px; }
+  .section-sub { font-size: 16px; color: var(--nh-muted); line-height: 1.7; max-width: 560px; }
+
+  .about { background: var(--nh-gray); }
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; margin-top: 50px; }
+  .about-img { width: 100%; border-radius: 16px; background: linear-gradient(135deg, #1a6b3c, #1a3a5c); height: 380px; display: flex; align-items: center; justify-content: center; color: white; font-family: 'Playfair Display', serif; font-size: 22px; text-align: center; padding: 40px; line-height: 1.5; }
+  .about-badge { position: absolute; bottom: -20px; right: -20px; background: var(--nh-blue); color: white; padding: 20px 24px; border-radius: 12px; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+  .about-badge strong { display: block; font-family: 'Playfair Display', serif; font-size: 28px; color: #5ee8a0; }
+  .about-badge span { font-size: 12px; color: rgba(255,255,255,0.7); }
+  .about-img-block { position: relative; }
+  .about-content { padding-left: 20px; }
+  .about-points { margin-top: 30px; display: flex; flex-direction: column; gap: 20px; }
+  .about-point { display: flex; gap: 16px; align-items: flex-start; }
+  .point-icon { width: 44px; height: 44px; background: var(--nh-green-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; color: var(--nh-green); font-weight: 700; }
+  .point-text strong { display: block; font-size: 15px; font-weight: 600; margin-bottom: 4px; color: var(--nh-blue); }
+  .point-text span { font-size: 14px; color: var(--nh-muted); line-height: 1.5; }
+
+  .services { background: white; }
+  .services-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
+  .service-card { border: 1.5px solid #e0ede6; border-radius: 14px; padding: 32px 28px; transition: all 0.25s; background: white; position: relative; overflow: hidden; }
+  .service-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--nh-green); transform: scaleY(0); transform-origin: bottom; transition: transform 0.25s; }
+  .service-card:hover { border-color: var(--nh-green); box-shadow: 0 8px 30px rgba(26,107,60,0.1); transform: translateY(-3px); }
+  .service-card:hover::before { transform: scaleY(1); }
+  .service-icon { width: 56px; height: 56px; background: var(--nh-green-light); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 20px; }
+  .service-card h3 { font-size: 17px; font-weight: 600; color: var(--nh-blue); margin-bottom: 10px; }
+  .service-card p { font-size: 14px; color: var(--nh-muted); line-height: 1.65; }
+  .service-tag { display: inline-block; margin-top: 16px; font-size: 12px; font-weight: 600; color: var(--nh-accent); text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; cursor: pointer; }
+  .service-tag:hover { text-decoration: underline; }
+
+  .doctors { background: var(--nh-gray); }
+  .doctors-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; margin-top: 50px; }
+  .doctor-card { background: white; border-radius: 14px; overflow: hidden; border: 1px solid #e0ede6; transition: all 0.25s; }
+  .doctor-card:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,0.1); }
+  .doctor-avatar { height: 180px; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 700; }
+  .doctor-avatar.green { background: linear-gradient(135deg,#1a6b3c,#2e8b57); color: white; font-family: 'Playfair Display', serif; }
+  .doctor-avatar.blue { background: linear-gradient(135deg,#1a3a5c,#2a5a8c); color: white; font-family: 'Playfair Display', serif; }
+  .doctor-avatar.teal { background: linear-gradient(135deg,#0d6e6e,#1a9c9c); color: white; font-family: 'Playfair Display', serif; }
+  .doctor-avatar.dark { background: linear-gradient(135deg,#2c2c2c,#444); color: white; font-family: 'Playfair Display', serif; }
+  .doctor-info { padding: 20px; }
+  .doctor-info h4 { font-size: 15px; font-weight: 600; color: var(--nh-blue); margin-bottom: 4px; }
+  .doctor-info .specialty { font-size: 13px; color: var(--nh-accent); font-weight: 500; margin-bottom: 8px; }
+  .doctor-info .avail { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--nh-muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+
+  .mediqueue-banner { background: linear-gradient(135deg,#0d3d22,#1a6b3c); color: white; padding: 70px 60px; display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; }
+  .mediqueue-banner h2 { font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 700; margin-bottom: 12px; }
+  .mediqueue-banner h2 span { color: #5ee8a0; }
+  .mediqueue-banner p { font-size: 16px; color: rgba(255,255,255,0.75); max-width: 540px; line-height: 1.7; }
+  .banner-btns { display: flex; flex-direction: column; gap: 12px; min-width: 200px; }
+  .btn-banner { padding: 14px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; text-align: center; transition: all 0.2s; }
+  .btn-banner.white { background: white; color: var(--nh-green); }
+  .btn-banner.white:hover { background: #e8f5ee; }
+  .btn-banner.ghost { border: 1.5px solid rgba(255,255,255,0.4); color: white; }
+  .btn-banner.ghost:hover { background: rgba(255,255,255,0.08); }
+
+  footer { background: #0d1f14; color: rgba(255,255,255,0.7); padding: 60px 60px 30px; }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 50px; margin-bottom: 50px; }
+  .footer-brand strong { font-family: 'Playfair Display', serif; font-size: 22px; color: white; display: block; margin-bottom: 12px; }
+  .footer-brand p { font-size: 14px; line-height: 1.7; color: rgba(255,255,255,0.55); }
+  .footer-col h5 { color: white; font-size: 14px; font-weight: 600; margin-bottom: 16px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .footer-col a { display: block; font-size: 13px; color: rgba(255,255,255,0.55); text-decoration: none; margin-bottom: 10px; transition: color 0.2s; }
+  .footer-col a:hover { color: #5ee8a0; }
+  .footer-bottom { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .footer-bottom span { color: rgba(255,255,255,0.35); }
+  .footer-bottom a { color: #5ee8a0; text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .hero, .about-grid, .footer-grid { grid-template-columns: 1fr; }
+    .services-grid { grid-template-columns: 1fr 1fr; }
+    .doctors-grid { grid-template-columns: 1fr 1fr; }
+    .stats-bar { grid-template-columns: 1fr 1fr; }
+    .mediqueue-banner { grid-template-columns: 1fr; }
+    section, .navbar, .topbar, .mediqueue-banner, footer { padding-left: 24px; padding-right: 24px; }
+    .hero { padding: 60px 24px; }
+  }
+</style>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span>📍 Argwings Kodhek Rd, Nairobi, Kenya &nbsp;|&nbsp; ☎ +254 20 284 5000</span>
+  <div>
+    <a href="#">Emergency: +254 20 284 5999</a>
+    <a href="#">Patient Portal</a>
+    <a href="#">Contact Us</a>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="logo">
+    <div class="logo-icon">N</div>
+    <div class="logo-text">
+      <strong>Nairobi Hospital</strong>
+      <span>MediQueue System</span>
+    </div>
+  </a>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#services">Services</a>
+    <a href="#doctors">Doctors</a>
+    <a href="#">Contact</a>
+  </div>
+  <div class="nav-cta">
+    <a href="{{ url_for('login') }}" class="btn-outline">Login</a>
+    <a href="{{ url_for('register') }}" class="btn-primary">Register</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-badge">✦ Kenya's Premier Hospital</div>
+    <h1>World-Class Care,<br><span>Right Here</span><br>in Nairobi.</h1>
+    <p>Nairobi Hospital has been at the heart of healthcare in East Africa since 1954. With MediQueue, book appointments, manage your health, and connect with our specialist doctors — all in one place.</p>
+    <div class="hero-btns">
+      <a href="{{ url_for('register') }}" class="btn-hero-primary">Book an Appointment</a>
+      <a href="#about" class="btn-hero-outline">Learn More</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-card"><div class="num">70+</div><div class="label">Years of Medical Excellence in East Africa</div></div>
+    <div class="stat-card"><div class="num">400+</div><div class="label">Specialist Doctors & Surgeons on Staff</div></div>
+    <div class="stat-card"><div class="num">300</div><div class="label">Inpatient Beds with 24/7 Nursing Care</div></div>
+    <div class="stat-card"><div class="num">1M+</div><div class="label">Patients Served Across East Africa</div></div>
+    <div class="stat-card blue-card">
+      <div class="icon">🏥</div>
+      <div class="text"><strong>MediQueue — Smart Queue Management</strong><span>Skip the waiting room. Book, track, and manage appointments digitally.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-bar-item"><div class="val">24/7</div><div class="desc">Emergency & Casualty Services</div></div>
+  <div class="stats-bar-item"><div class="val">45+</div><div class="desc">Medical Specialties & Departments</div></div>
+  <div class="stats-bar-item"><div class="val">ISO</div><div class="desc">9001:2015 Certified Hospital</div></div>
+  <div class="stats-bar-item"><div class="val">#1</div><div class="desc">Ranked Private Hospital in Kenya</div></div>
+</div>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="section-label">About Us</div>
+  <div class="section-title">A Legacy of Healing<br>Since 1954</div>
+  <div class="about-grid">
+    <div class="about-img-block">
+      <div class="about-img">"Committed to delivering compassionate, high-quality healthcare to every patient."</div>
+      <div class="about-badge"><strong>70+</strong><span>Years of Trust</span></div>
+    </div>
+    <div class="about-content">
+      <p class="section-sub">Nairobi Hospital is a leading provider of healthcare in East and Central Africa. We combine medical expertise with cutting-edge technology and a deep commitment to patient-centered care.</p>
+      <div class="about-points">
+        <div class="about-point"><div class="point-icon">⚕</div><div class="point-text"><strong>Expert Medical Team</strong><span>Over 400 specialist doctors, surgeons, nurses and support staff dedicated to your wellbeing.</span></div></div>
+        <div class="about-point"><div class="point-icon">🔬</div><div class="point-text"><strong>Advanced Technology</strong><span>State-of-the-art diagnostic equipment, modern theatres, and a fully equipped ICU.</span></div></div>
+        <div class="about-point"><div class="point-icon">📱</div><div class="point-text"><strong>MediQueue Digital System</strong><span>Book appointments, view doctor availability, and manage your healthcare journey online.</span></div></div>
+        <div class="about-point"><div class="point-icon">🌍</div><div class="point-text"><strong>Regional Centre of Excellence</strong><span>Serving patients from across Kenya, Uganda, Tanzania, Rwanda and beyond.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="services" id="services">
+  <div class="section-label">Our Services</div>
+  <div class="section-title">Comprehensive Care<br>Under One Roof</div>
+  <p class="section-sub" style="margin-bottom:40px;">From preventive health to complex surgical procedures, our departments are equipped to handle every aspect of your health.</p>
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-icon">❤️</div>
+      <h3>Cardiology</h3>
+      <p>Advanced cardiac care including ECGs, echocardiography, cardiac catheterization and open heart surgery.</p>
+      <a href="{{ url_for('register') }}" class="service-tag">BOOK NOW →</a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🧠</div>
+      <h3>Neurology & Neurosurgery</h3>
+      <p>Expert diagnosis and treatment of neurological conditions, brain tumors, stroke and spinal cord disorders.</p>
+      <a href="{{ url_for('register') }}" class="service-tag">BOOK NOW →</a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🦷</div>
+      <h3>Dental & Oral Health</h3>
+      <p>Complete dental care from routine checkups and fillings to orthodontics and oral surgery.</p>
+      <a href="{{ url_for('register') }}" class="service-tag">BOOK NOW →</a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🤰</div>
+      <h3>Maternity & Women's Health</h3>
+      <p>Comprehensive maternity services, antenatal care, delivery, gynecology and family planning.</p>
+      <a href="{{ url_for('register') }}" class="service-tag">BOOK NOW →</a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🦴</div>
+      <h3>Orthopedics & Trauma</h3>
+      <p>Treatment of bone, joint and muscle conditions including fractures, arthritis and joint replacement.</p>
+      <a href="{{ url_for('register') }}" class="service-tag">BOOK NOW →</a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🔬</div>
+      <h3>Pathology & Diagnostics</h3>
+      <p>Full laboratory services, radiology, MRI, CT scans, ultrasound and pathological analysis.</p>
+      <a href="{{ url_for('register') }}" class="service-tag">BOOK NOW →</a>
+    </div>
+  </div>
+</section>
+
+<!-- DOCTORS -->
+<section class="doctors" id="doctors">
+  <div class="section-label">Our Specialists</div>
+  <div class="section-title">Meet Our Doctors</div>
+  <p class="section-sub">Our team of highly qualified specialists are dedicated to providing the best possible care for every patient.</p>
+  <div class="doctors-grid">
+    {% if live_doctors %}
+      {% for doc in live_doctors %}
+      <div class="doctor-card">
+        <div class="doctor-avatar {{ ['green','blue','teal','dark'][loop.index0 % 4] }}">{{ doc.name[0].upper() }}</div>
+        <div class="doctor-info">
+          <h4>Dr. {{ doc.name }}</h4>
+          <div class="specialty">{{ doc.specialty or 'General Medicine' }}</div>
+          <div class="avail"><span class="dot"></span> Available</div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="doctor-card"><div class="doctor-avatar green">DM</div><div class="doctor-info"><h4>Dr. David Mwangi</h4><div class="specialty">Cardiologist</div><div class="avail"><span class="dot"></span> Available Today</div></div></div>
+      <div class="doctor-card"><div class="doctor-avatar blue">AO</div><div class="doctor-info"><h4>Dr. Amina Ochieng</h4><div class="specialty">Neurologist</div><div class="avail"><span class="dot"></span> Available Today</div></div></div>
+      <div class="doctor-card"><div class="doctor-avatar teal">JK</div><div class="doctor-info"><h4>Dr. James Kariuki</h4><div class="specialty">Orthopedic Surgeon</div><div class="avail"><span class="dot"></span> Available Today</div></div></div>
+      <div class="doctor-card"><div class="doctor-avatar dark">FN</div><div class="doctor-info"><h4>Dr. Faith Njoroge</h4><div class="specialty">Gynecologist</div><div class="avail"><span class="dot"></span> Available Today</div></div></div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- MEDIQUEUE BANNER -->
+<div class="mediqueue-banner">
+  <div>
+    <h2>Ready to skip the queue?<br><span>MediQueue has you covered.</span></h2>
+    <p>Register as a patient today and gain instant access to our online appointment booking system. Choose your doctor, pick a time, and show up — it's that simple.</p>
+  </div>
+  <div class="banner-btns">
+    <a href="{{ url_for('register') }}" class="btn-banner white">Register as Patient</a>
+    <a href="{{ url_for('login') }}" class="btn-banner ghost">Login to Your Account</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand"><strong>Nairobi Hospital</strong><p>East Africa's premier healthcare provider, combining decades of medical excellence with modern digital tools to serve every patient with dignity and care.</p></div>
+    <div class="footer-col"><h5>Services</h5><a href="#">Cardiology</a><a href="#">Neurology</a><a href="#">Maternity</a><a href="#">Orthopedics</a><a href="#">Diagnostics</a></div>
+    <div class="footer-col"><h5>Quick Links</h5><a href="{{ url_for('register') }}">Register</a><a href="{{ url_for('login') }}">Login</a><a href="#about">About Us</a><a href="#doctors">Our Doctors</a></div>
+    <div class="footer-col"><h5>Contact</h5><a href="#">Argwings Kodhek Rd</a><a href="#">Nairobi, Kenya</a><a href="#">+254 20 284 5000</a><a href="#">info@nairobihospital.org</a></div>
+  </div>
+  <div class="footer-bottom"><span>© 2025 Nairobi Hospital. All rights reserved.</span><a href="#">Privacy Policy</a></div>
+</footer>
+
+{% endblock %}

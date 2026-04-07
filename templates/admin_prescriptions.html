@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}All Prescriptions – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody td { padding: 14px 20px; font-size: 14px; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.dispensed { background: #d1fae5; color: #065f46; }
+    @media (max-width: 900px) { .page { padding: 24px; } thead th, tbody td { padding: 10px 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header"><h1>All Prescriptions</h1></div>
+    <div class="table-wrap">
+        {% if prescriptions %}
+        <table>
+            <thead><tr><th>#</th><th>Patient</th><th>Doctor</th><th>Medication</th><th>Dosage</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for p in prescriptions %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ p.patient_name }}</strong></td>
+                    <td>Dr. {{ p.doctor_name }}</td>
+                    <td>{{ p.medication }}</td>
+                    <td style="color: var(--nh-muted);">{{ p.dosage or '—' }}</td>
+                    <td><span class="badge {{ p.status }}">{{ p.status }}</span></td>
+                    <td style="color: var(--nh-muted);">{{ p.created_at.strftime('%d %b %Y') if p.created_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center; padding:60px; color: var(--nh-muted);">
+            <div style="font-size:48px; margin-bottom:12px;">💊</div><p>No prescriptions found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

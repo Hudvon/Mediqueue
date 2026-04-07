@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Register – Nairobi Hospital MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .register-page { min-height: calc(100vh - 68px); display: grid; grid-template-columns: 1fr 1fr; }
+    .register-left { background: linear-gradient(135deg, #0d3d22 0%, #1a6b3c 60%, #1a3a5c 100%); padding: 70px 60px; display: flex; flex-direction: column; justify-content: center; color: white; position: relative; overflow: hidden; }
+    .register-left::before { content: ''; position: absolute; top: -60px; right: -60px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,0.04); }
+    .register-left h2 { font-family: 'Playfair Display', serif; font-size: 38px; font-weight: 700; line-height: 1.2; margin-bottom: 18px; position: relative; z-index: 1; }
+    .register-left h2 span { color: #5ee8a0; }
+    .register-left p { font-size: 16px; color: rgba(255,255,255,0.75); line-height: 1.7; margin-bottom: 40px; max-width: 380px; position: relative; z-index: 1; }
+    .register-steps { position: relative; z-index: 1; }
+    .register-step { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+    .step-num { width: 32px; height: 32px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; color: #5ee8a0; }
+    .step-text strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+    .step-text span { font-size: 13px; color: rgba(255,255,255,0.65); }
+    .register-right { background: white; display: flex; align-items: center; justify-content: center; padding: 60px 70px; }
+    .register-form-wrap { width: 100%; max-width: 400px; }
+    .form-header { margin-bottom: 28px; }
+    .form-header h3 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); margin-bottom: 8px; }
+    .form-header p { font-size: 14px; color: var(--nh-muted); }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--nh-blue); margin-bottom: 7px; }
+    .form-group input { width: 100%; padding: 11px 16px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--nh-black); background: white; transition: border-color 0.2s, box-shadow 0.2s; outline: none; }
+    .form-group input:focus { border-color: var(--nh-green); box-shadow: 0 0 0 3px rgba(26,107,60,0.08); }
+    .form-group input::placeholder { color: #aab8b0; }
+    .password-hint { font-size: 12px; color: var(--nh-muted); margin-top: 6px; }
+    .btn-submit { width: 100%; padding: 13px; background: var(--nh-green); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: background 0.2s; margin-top: 4px; }
+    .btn-submit:hover { background: var(--nh-green-mid); }
+
+    /* Google button */
+    .btn-google { width: 100%; padding: 12px; background: white; color: #3c4043; border: 1.5px solid #dadce0; border-radius: 8px; font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; transition: background 0.2s, box-shadow 0.2s; margin-bottom: 16px; }
+    .btn-google:hover { background: #f8f9fa; box-shadow: 0 1px 6px rgba(0,0,0,0.1); }
+    .google-icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--nh-muted); font-size: 13px; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--nh-border); }
+    .form-footer { text-align: center; margin-top: 20px; font-size: 14px; color: var(--nh-muted); }
+    .form-footer a { color: var(--nh-green); font-weight: 600; text-decoration: none; }
+    .terms { font-size: 12px; color: var(--nh-muted); text-align: center; margin-top: 14px; line-height: 1.6; }
+    .terms a { color: var(--nh-accent); text-decoration: none; }
+
+    @media (max-width: 768px) { .register-page { grid-template-columns: 1fr; } .register-left { display: none; } .register-right { padding: 40px 24px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="register-page">
+    <div class="register-left">
+        <h2>Join <span>MediQueue</span><br>as a Patient</h2>
+        <p>Create your free account and get access to Nairobi Hospital's world-class healthcare — all from your phone or computer.</p>
+        <div class="register-steps">
+            <div class="register-step">
+                <div class="step-num">1</div>
+                <div class="step-text"><strong>Create your account</strong><span>Sign up with Google or your email</span></div>
+            </div>
+            <div class="register-step">
+                <div class="step-num">2</div>
+                <div class="step-text"><strong>Choose your doctor</strong><span>Browse our specialists and pick the right one</span></div>
+            </div>
+            <div class="register-step">
+                <div class="step-num">3</div>
+                <div class="step-text"><strong>Book your appointment</strong><span>Select a date and time that works for you</span></div>
+            </div>
+            <div class="register-step">
+                <div class="step-num">4</div>
+                <div class="step-text"><strong>Show up & get care</strong><span>No queues — walk in at your scheduled time</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="register-right">
+        <div class="register-form-wrap">
+            <div class="form-header">
+                <h3>Create your account</h3>
+                <p>Register as a patient to book appointments at Nairobi Hospital</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}{% for category, message in messages %}
+                <div class="flash {{ category }}" style="margin-bottom:16px;">{{ message }}</div>
+              {% endfor %}{% endif %}
+            {% endwith %}
+
+            <!-- GOOGLE SIGNUP -->
+            <a href="{{ url_for('google_login') }}" class="btn-google">
+                <svg class="google-icon" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                Continue with Google
+            </a>
+
+            <div class="divider">or register with email</div>
+
+            <form method="POST">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" name="name" placeholder="e.g. John Kamau" required>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="Create a strong password" required>
+                    <p class="password-hint">At least 8 characters recommended</p>
+                </div>
+                <button type="submit" class="btn-submit">Create Account</button>
+            </form>
+
+            <div class="form-footer">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></div>
+            <p class="terms">By registering, you agree to Nairobi Hospital's <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

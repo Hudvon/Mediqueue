@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Prescriptions – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .presc-card { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); padding: 24px; }
+    .presc-card h3 { font-size: 16px; font-weight: 600; color: var(--nh-blue); margin-bottom: 4px; }
+    .presc-card .dosage { font-size: 13px; color: var(--nh-accent); margin-bottom: 12px; }
+    .presc-card .instructions { font-size: 13px; color: var(--nh-muted); line-height: 1.6; margin-bottom: 16px; }
+    .presc-footer { display: flex; justify-content: space-between; align-items: center; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.dispensed { background: #d1fae5; color: #065f46; }
+    .presc-date { font-size: 12px; color: var(--nh-muted); }
+    .empty-state { text-align: center; padding: 60px; color: var(--nh-muted); }
+    @media (max-width: 900px) { .page { padding: 24px; } .cards-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <h1>My Prescriptions</h1>
+    </div>
+    {% if prescriptions %}
+    <div class="cards-grid">
+        {% for p in prescriptions %}
+        <div class="presc-card">
+            <h3>{{ p.medication }}</h3>
+            <div class="dosage">{{ p.dosage or 'See instructions' }}</div>
+            <div class="instructions">{{ p.instructions or 'No additional instructions.' }}</div>
+            <div class="presc-footer">
+                <span class="badge {{ p.status }}">{{ p.status }}</span>
+                <span class="presc-date">{{ p.created_at.strftime('%d %b %Y') if p.created_at else '' }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div style="font-size:48px; margin-bottom:12px;">💊</div>
+        <p>No prescriptions found.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

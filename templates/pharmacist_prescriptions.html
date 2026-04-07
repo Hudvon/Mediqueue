@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Prescriptions – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .page-header p { font-size: 14px; color: var(--nh-muted); margin-top: 4px; }
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody td { padding: 14px 20px; font-size: 14px; color: var(--nh-black); vertical-align: top; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.dispensed { background: #d1fae5; color: #065f46; }
+    .dispense-btn { font-size: 13px; font-weight: 600; text-decoration: none; padding: 5px 14px; border-radius: 6px; background: var(--nh-green); color: white; }
+    .dispense-btn:hover { background: var(--nh-green-mid); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--nh-muted); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+    @media (max-width: 900px) { .page { padding: 24px; } thead th, tbody td { padding: 10px 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <h1>Prescriptions Queue</h1>
+        <p>View all prescriptions and mark them as dispensed</p>
+    </div>
+    <div class="table-wrap">
+        {% if prescriptions %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Medication</th>
+                    <th>Dosage</th>
+                    <th>Instructions</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in prescriptions %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ p.patient_name }}</strong></td>
+                    <td>Dr. {{ p.doctor_name }}</td>
+                    <td>{{ p.medication }}</td>
+                    <td>{{ p.dosage or '—' }}</td>
+                    <td style="max-width:200px; color: var(--nh-muted);">{{ p.instructions or '—' }}</td>
+                    <td><span class="badge {{ p.status }}">{{ p.status }}</span></td>
+                    <td>
+                        {% if p.status == 'pending' %}
+                        <a href="{{ url_for('dispense_prescription', id=p.id) }}" class="dispense-btn">Dispense</a>
+                        {% else %}
+                        <span style="color: var(--nh-muted); font-size:13px;">Dispensed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">💊</div>
+            <p>No prescriptions found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

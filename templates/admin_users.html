@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Manage Users – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .page-header p { font-size: 14px; color: var(--nh-muted); margin-top: 4px; }
+    .btn-add { padding: 10px 22px; background: var(--nh-green); color: white; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-btn { padding: 7px 18px; border: 1.5px solid var(--nh-border); border-radius: 20px; font-size: 13px; font-weight: 500; cursor: pointer; background: white; color: var(--nh-muted); transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .filter-btn:hover, .filter-btn.active { background: var(--nh-blue); color: white; border-color: var(--nh-blue); }
+
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody td { padding: 14px 20px; font-size: 14px; color: var(--nh-black); }
+
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+    .role-admin        { background: #fef3c7; color: #92400e; }
+    .role-doctor       { background: #dbeafe; color: #1e40af; }
+    .role-nurse        { background: #fce7f3; color: #9d174d; }
+    .role-receptionist { background: #ede9fe; color: #5b21b6; }
+    .role-pharmacist   { background: #d1fae5; color: #065f46; }
+    .role-accountant   { background: #fff7ed; color: #9a3412; }
+    .role-patient      { background: #f0fdf4; color: #166534; }
+
+    .avatar { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: white; background: var(--nh-green); flex-shrink: 0; }
+    .user-cell { display: flex; align-items: center; gap: 12px; }
+
+    /* Delete button */
+    .btn-delete { padding: 5px 14px; background: #fee2e2; color: #991b1b; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s; }
+    .btn-delete:hover { background: #fca5a5; }
+
+    /* Confirm modal overlay */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: white; border-radius: 16px; padding: 36px; max-width: 420px; width: 90%; text-align: center; }
+    .modal h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--nh-blue); margin-bottom: 12px; }
+    .modal p { font-size: 14px; color: var(--nh-muted); line-height: 1.7; margin-bottom: 28px; }
+    .modal-btns { display: flex; gap: 12px; justify-content: center; }
+    .modal-btns .cancel-btn { padding: 10px 24px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-weight: 500; background: white; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .modal-btns .confirm-btn { padding: 10px 24px; background: #dc2626; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .modal-btns .confirm-btn:hover { background: #b91c1c; }
+
+    .warning-box { background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 6px; padding: 12px 16px; font-size: 13px; color: #92400e; text-align: left; margin-bottom: 20px; }
+
+    @media (max-width: 900px) { .page { padding: 24px; } thead th, tbody td { padding: 10px 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div>
+            <h1>Manage Users</h1>
+            <p>All registered users across every role in MediQueue</p>
+        </div>
+        <a href="{{ url_for('add_doctor') }}" class="btn-add">+ Add Staff</a>
+    </div>
+
+    <!-- FILTER BUTTONS -->
+    <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterTable('all', this)">All</button>
+        <button class="filter-btn" onclick="filterTable('admin', this)">Admin</button>
+        <button class="filter-btn" onclick="filterTable('doctor', this)">Doctors</button>
+        <button class="filter-btn" onclick="filterTable('nurse', this)">Nurses</button>
+        <button class="filter-btn" onclick="filterTable('receptionist', this)">Receptionists</button>
+        <button class="filter-btn" onclick="filterTable('pharmacist', this)">Pharmacists</button>
+        <button class="filter-btn" onclick="filterTable('accountant', this)">Accountants</button>
+        <button class="filter-btn" onclick="filterTable('patient', this)">Patients</button>
+    </div>
+
+    <div class="table-wrap">
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr data-role="{{ user.role }}">
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        <div class="user-cell">
+                            <div class="avatar">{{ user.name[0].upper() }}</div>
+                            <strong>{{ user.name }}</strong>
+                        </div>
+                    </td>
+                    <td style="color: var(--nh-muted);">{{ user.email }}</td>
+                    <td><span class="badge role-{{ user.role }}">{{ user.role }}</span></td>
+                    <td style="color: var(--nh-muted); font-size:13px;">
+                        {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+                    </td>
+                    <td>
+                        {% if user.id != session['user_id'] %}
+                        <button class="btn-delete"
+                            onclick="confirmDelete({{ user.id }}, '{{ user.name }}', '{{ user.role }}')">
+                            Delete
+                        </button>
+                        {% else %}
+                        <span style="font-size:12px; color: var(--nh-muted);">You</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+        <h3>Delete User?</h3>
+        <p id="modalMsg">Are you sure you want to delete this user?</p>
+        <div class="warning-box">
+            ⚠️ Their upcoming appointments will be deleted. Past billing and prescription records will be kept.
+        </div>
+        <div class="modal-btns">
+            <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+            <form id="deleteForm" method="POST" style="display:inline;">
+                <button class="confirm-btn" type="submit">Yes, Delete</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete(userId, userName, userRole) {
+    document.getElementById('modalMsg').textContent =
+        'Are you sure you want to delete ' + userName + ' (' + userRole + ')? This action cannot be undone.';
+    document.getElementById('deleteForm').action = '/admin/delete-user/' + userId;
+    document.getElementById('deleteModal').classList.add('show');
+}
+function closeModal() {
+    document.getElementById('deleteModal').classList.remove('show');
+}
+function filterTable(role, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#usersTable tbody tr').forEach(row => {
+        row.style.display = (role === 'all' || row.dataset.role === role) ? '' : 'none';
+    });
+}
+// Close modal on overlay click
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+{% endblock %}

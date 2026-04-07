@@ -1,0 +1,184 @@
+from flask import Flask, render_template, request, redirect, url_for, session
+from flask_mysqldb import MySQL
+from MySQLdb.cursors import DictCursor
+from functools import wraps
+
+app = Flask(__name__)
+app.secret_key = "supersecretkey"
+
+# ================= DB CONFIG =================
+app.config['MYSQL_HOST'] = 'localhost'
+app.config['MYSQL_USER'] = 'root'
+app.config['MYSQL_PASSWORD'] = 'Dabnubby665'  # <--- replace this
+app.config['MYSQL_DB'] = 'mediqueue'
+
+mysql = MySQL(app)
+
+# ================= RBAC DECORATOR =================
+def role_required(*roles):
+    def decorator(f):
+        @wraps(f)
+        def wrapped(*args, **kwargs):
+            if 'role' not in session:
+                return redirect(url_for('login'))
+            if session['role'] not in roles:
+                return "Access Denied", 403
+            return f(*args, **kwargs)
+        return wrapped
+    return decorator
+
+# ================= HOME =================
+@app.route('/')
+def home():
+    return render_template('index.html')
+
+# ================= REGISTER =================
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        name = request.form.get('name')
+        email = request.form.get('email')
+        password = request.form.get('password')
+        role = 'patient'  # all normal register users are patients
+
+        cursor = mysql.connection.cursor()
+        cursor.execute(
+            "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+            (name, email, password, role)
+        )
+        mysql.connection.commit()
+        return redirect(url_for('login'))
+    return render_template('register.html')
+
+# ================= DOCTOR REGISTER =================
+@app.route('/doctor-register', methods=['GET', 'POST'])
+def doctor_register():
+    if request.method == 'POST':
+        name = request.form.get('name')
+        email = request.form.get('email')
+        password = request.form.get('password')
+        role = 'doctor'  # forced doctor role
+
+        cursor = mysql.connection.cursor()
+        cursor.execute(
+            "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+            (name, email, password, role)
+        )
+        mysql.connection.commit()
+        return redirect(url_for('login'))
+    return render_template('doctor_register.html')
+
+# ================= LOGIN =================
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+
+        cursor = mysql.connection.cursor(DictCursor)
+        cursor.execute("SELECT * FROM users WHERE email=%s", (email,))
+        user = cursor.fetchone()
+
+        if user and user['password'] == password:
+    session['user_id'] = user['id']
+    session['name'] = user['name']
+    session['role'] = user['role']
+    return redirect(url_for('dashboard')) 
+
+            if user['role'] == 'admin':
+                return redirect(url_for('admin_dashboard'))
+            elif user['role'] == 'doctor':
+                return redirect(url_for('doctor_dashboard'))
+            elif user['role'] == 'receptionist':
+                return redirect(url_for('reception_dashboard'))
+            else:
+                return redirect(url_for('patient_dashboard'))
+
+        return "Invalid credentials"
+
+app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('home'))
+
+# ================= DASHBOARDS =================
+@app.route('/admin')
+@role_required('admin')
+def admin_dashboard():
+    return render_template('admin_dashboard.html')
+
+@app.route('/doctor')
+@role_required('doctor')
+def doctor_dashboard():
+    return render_template('doctor_dashboard.html')
+
+@app.route('/reception')
+@role_required('receptionist')
+def reception_dashboard():
+    return render_template('dashboard.html')
+
+@app.route('/patient')
+@role_required('patient')
+def patient_dashboard():
+    return render_template('dashboard.html')
+
+@app.route('/dashboard')
+def dashboard():
+    role = session.get('role')
+    if role == 'admin':
+        return redirect(url_for('admin_dashboard'))
+    elif role == 'doctor':
+        return redirect(url_for('doctor_dashboard'))
+    elif role == 'receptionist':
+        return redirect(url_for('reception_dashboard'))
+    else:
+        return redirect(url_for('patient_dashboard'))
+
+# ================= BOOK APPOINTMENT =================
+@app.route('/book', methods=['GET', 'POST'])
+@role_required('admin', 'receptionist')
+def book():
+    cursor = mysql.connection.cursor(DictCursor)
+    cursor.execute("SELECT id, name FROM users WHERE role='doctor'")
+    doctors = cursor.fetchall()
+
+    if request.method == 'POST':
+        name = request.form.get('patient_name')
+        phone = request.form.get('patient_phone')
+        doctor_id = request.form.get('doctor_id')
+        date = request.form.get('date')
+        time = request.form.get('time')
+
+        cursor.execute(
+            "INSERT INTO appointments (patient_name, patient_phone, doctor_id, appointment_date, appointment_time) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (name, phone, doctor_id, date, time)
+        )
+        mysql.connection.commit()
+        return redirect(url_for('reception_dashboard'))
+
+    return render_template('book_appointment.html', doctors=doctors)
+
+# ================= DOCTOR APPOINTMENTS =================
+@app.route('/doctor/appointments')
+@role_required('doctor')
+def doctor_appointments():
+    cursor = mysql.connection.cursor(DictCursor)
+    cursor.execute(
+        "SELECT * FROM appointments WHERE doctor_id=%s ORDER BY appointment_date, appointment_time",
+        (session['user_id'],)
+    )
+    appointments = cursor.fetchall()
+    return render_template('doctor_appointments.html', appointments=appointments)
+
+# ================= UPDATE STATUS =================
+@app.route('/update/<int:id>/<status>')
+@role_required('doctor', 'admin')
+def update_status(id, status):
+    cursor = mysql.connection.cursor()
+    cursor.execute("UPDATE appointments SET status=%s WHERE id=%s", (status, id))
+    mysql.connection.commit()
+    return redirect(url_for('doctor_appointments'))
+
+if __name__ == '__main__':
+    app.run(debug=True)

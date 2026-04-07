@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Billing Management – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); }
+    .page-header p { font-size: 14px; color: var(--nh-muted); margin-top: 4px; }
+    .btn-print { padding: 9px 18px; background: var(--nh-blue); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .summary-bar { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+    .summary-card { background: white; border-radius: 12px; border: 1.5px solid var(--nh-border); padding: 20px 24px; display: flex; align-items: center; gap: 14px; }
+    .summary-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .summary-icon.red { background: #fee2e2; } .summary-icon.green { background: #d1fae5; } .summary-icon.gray { background: #f3f4f6; }
+    .summary-info .val { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--nh-blue); line-height: 1; margin-bottom: 3px; }
+    .summary-info .lbl { font-size: 12px; color: var(--nh-muted); }
+    .filter-bar { background: white; border-radius: 12px; border: 1.5px solid var(--nh-border); padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .search-input { flex: 1; min-width: 200px; padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; }
+    .search-input:focus { border-color: var(--nh-green); }
+    .filter-select { padding: 9px 14px; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; background: white; }
+    .filter-select:focus { border-color: var(--nh-green); }
+    .btn-clear { padding: 9px 14px; background: #f3f4f6; border: 1.5px solid var(--nh-border); border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--nh-muted); font-family: 'DM Sans', sans-serif; }
+    .results-count { font-size: 13px; color: var(--nh-muted); margin-bottom: 12px; }
+    .results-count span { font-weight: 600; color: var(--nh-blue); }
+    .table-wrap { background: white; border-radius: 14px; border: 1.5px solid var(--nh-border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--nh-blue); }
+    thead th { color: white; padding: 14px 20px; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+    thead th:hover { background: #1e4a7a; }
+    tbody tr { border-bottom: 1px solid var(--nh-border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fdf9; }
+    tbody tr.hidden { display: none; }
+    tbody td { padding: 12px 20px; font-size: 14px; vertical-align: middle; }
+    .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+    .badge.unpaid { background: #fee2e2; color: #991b1b; }
+    .badge.paid   { background: #d1fae5; color: #065f46; }
+    .badge.waived { background: #f3f4f6; color: #374151; }
+    .price-form { display: flex; align-items: center; gap: 8px; }
+    .price-input { width: 100px; padding: 6px 10px; border: 1.5px solid var(--nh-border); border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+    .price-input:focus { border-color: var(--nh-green); }
+    .price-save-btn { padding: 6px 12px; background: var(--nh-green); color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .action-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .action-links a { font-size: 12px; font-weight: 600; text-decoration: none; padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
+    .mark-paid   { background: #d1fae5; color: #065f46; }
+    .mark-waived { background: #f3f4f6; color: #374151; }
+    .mark-unpaid { background: #fee2e2; color: #991b1b; }
+    .empty-state { text-align: center; padding: 60px; color: var(--nh-muted); }
+    @media print { .filter-bar, .btn-print, .price-form, .action-links, .summary-bar, nav, footer { display: none !important; } .page { padding: 0; } }
+    @media (max-width: 900px) { .page { padding: 24px; } .summary-bar { grid-template-columns: 1fr 1fr; } thead th, tbody td { padding: 10px 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div><h1>Billing Management</h1><p>View all patient bills, set prices and update payment statuses</p></div>
+        <button class="btn-print" onclick="window.print()">🖨️ Print</button>
+    </div>
+
+    <div class="summary-bar">
+        <div class="summary-card">
+            <div class="summary-icon red">❌</div>
+            <div class="summary-info">
+                <div class="val" id="unpaidCount">—</div>
+                <div class="lbl">Unpaid Bills</div>
+            </div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-icon green">💰</div>
+            <div class="summary-info">
+                <div class="val" id="paidTotal">—</div>
+                <div class="lbl">Total Collected</div>
+            </div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-icon gray">🔄</div>
+            <div class="summary-info">
+                <div class="val" id="waivedCount">—</div>
+                <div class="lbl">Waived Bills</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <input class="search-input" type="text" id="searchInput" placeholder="🔍  Search by patient name..." oninput="filterTable()">
+        <select class="filter-select" id="statusFilter" onchange="filterTable()">
+            <option value="">All Statuses</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="paid">Paid</option>
+            <option value="waived">Waived</option>
+        </select>
+        <button class="btn-clear" onclick="clearFilters()">✕ Clear</button>
+    </div>
+    <div class="results-count">Showing <span id="resultCount">{{ bills|length }}</span> of {{ bills|length }} records</div>
+
+    <div class="table-wrap">
+        {% if bills %}
+        <table>
+            <thead><tr>
+                <th>#</th>
+                <th onclick="sortTable(1)">Patient ↕</th>
+                <th>Description</th>
+                <th onclick="sortTable(3)">Amount (KSh) ↕</th>
+                <th onclick="sortTable(4)">Status ↕</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr></thead>
+            <tbody id="billBody">
+                {% for bill in bills %}
+                <tr data-patient="{{ bill.patient_name|lower }}"
+                    data-status="{{ bill.status }}"
+                    data-amount="{{ bill.amount }}">
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ bill.patient_name }}</strong></td>
+                    <td style="color:var(--nh-muted);font-size:13px;">{{ bill.description or 'Consultation' }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('update_bill_amount', id=bill.id) }}" class="price-form">
+                            <input class="price-input" type="number" name="amount" value="{{ bill.amount }}" min="0" step="0.01" required>
+                            <button class="price-save-btn" type="submit">Save</button>
+                        </form>
+                    </td>
+                    <td><span class="badge {{ bill.status }}">{{ bill.status }}</span></td>
+                    <td style="color:var(--nh-muted);font-size:13px;">{{ bill.created_at.strftime('%d %b %Y') if bill.created_at else '—' }}</td>
+                    <td>
+                        <div class="action-links">
+                            {% if bill.status != 'paid' %}<a href="{{ url_for('update_billing', id=bill.id, status='paid') }}" class="mark-paid">Mark Paid</a>{% endif %}
+                            {% if bill.status == 'unpaid' %}<a href="{{ url_for('update_billing', id=bill.id, status='waived') }}" class="mark-waived">Waive</a>{% endif %}
+                            {% if bill.status != 'unpaid' %}<a href="{{ url_for('update_billing', id=bill.id, status='unpaid') }}" class="mark-unpaid">Mark Unpaid</a>{% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state"><div style="font-size:48px;margin-bottom:12px;">💳</div><p>No billing records found.</p></div>
+        {% endif %}
+    </div>
+</div>
+<script>
+function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const rows   = document.querySelectorAll('#billBody tr');
+    let count = 0, unpaid = 0, paid = 0, waived = 0, paidTotal = 0;
+    rows.forEach(row => {
+        const m1 = !search || row.dataset.patient.includes(search);
+        const m2 = !status || row.dataset.status === status;
+        if (m1 && m2) {
+            row.classList.remove('hidden'); count++;
+            if (row.dataset.status === 'unpaid') unpaid++;
+            if (row.dataset.status === 'paid')   { paid++; paidTotal += parseFloat(row.dataset.amount || 0); }
+            if (row.dataset.status === 'waived') waived++;
+        } else { row.classList.add('hidden'); }
+    });
+    document.getElementById('resultCount').textContent = count;
+    document.getElementById('unpaidCount').textContent = unpaid;
+    document.getElementById('paidTotal').textContent   = 'KSh ' + paidTotal.toLocaleString('en-KE', {minimumFractionDigits:0});
+    document.getElementById('waivedCount').textContent = waived;
+}
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    filterTable();
+}
+let sortDir = {};
+function sortTable(col) {
+    const tbody = document.getElementById('billBody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    sortDir[col] = !sortDir[col];
+    rows.sort((a, b) => {
+        const av = a.cells[col]?.textContent.trim() || '';
+        const bv = b.cells[col]?.textContent.trim() || '';
+        if (col === 3) return sortDir[col] ? parseFloat(av) - parseFloat(bv) : parseFloat(bv) - parseFloat(av);
+        return sortDir[col] ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+}
+// Init summary on load
+window.onload = () => filterTable();
+</script>
+{% endblock %}

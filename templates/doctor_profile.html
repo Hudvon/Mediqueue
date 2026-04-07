@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}My Profile – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .page { padding: 40px 60px; max-width: 700px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--nh-blue); margin-bottom: 6px; }
+    .page-header p { font-size: 14px; color: var(--nh-muted); }
+
+    .profile-card { background: white; border-radius: 16px; border: 1.5px solid var(--nh-border); padding: 36px 40px; margin-bottom: 24px; }
+    .profile-card h3 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--nh-blue); margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--nh-border); }
+
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--nh-blue); margin-bottom: 7px; }
+    .form-group input, .form-group select, .form-group textarea {
+        width: 100%; padding: 11px 16px; border: 1.5px solid var(--nh-border);
+        border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+        color: var(--nh-black); outline: none; transition: border-color 0.2s; background: white;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+        border-color: var(--nh-green); box-shadow: 0 0 0 3px rgba(26,107,60,0.08);
+    }
+    .form-group textarea { resize: vertical; min-height: 100px; }
+    .form-group input::placeholder, .form-group textarea::placeholder { color: #aab8b0; }
+    .hint { font-size: 12px; color: var(--nh-muted); margin-top: 5px; }
+
+    .avatar-section { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; }
+    .avatar-circle { width: 72px; height: 72px; border-radius: 50%; background: var(--nh-green); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; flex-shrink: 0; }
+    .avatar-info strong { display: block; font-size: 17px; color: var(--nh-blue); margin-bottom: 4px; }
+    .avatar-info span { font-size: 13px; color: var(--nh-muted); }
+
+    .btn-save { padding: 12px 32px; background: var(--nh-green); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: background 0.2s; }
+    .btn-save:hover { background: var(--nh-green-mid); }
+
+    .specialty-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    @media (max-width: 768px) { .page { padding: 24px; } .profile-card { padding: 24px; } .specialty-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <h1>My Profile</h1>
+        <p>Update your professional information visible to patients when booking</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="flash {{ category }}" style="margin-bottom:20px;">{{ message }}</div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="profile-card">
+        <div class="avatar-section">
+            <div class="avatar-circle">{{ session['user_name'][0].upper() }}</div>
+            <div class="avatar-info">
+                <strong>Dr. {{ session['user_name'] }}</strong>
+                <span>{{ doctor.specialty or 'Specialty not set' }}</span>
+            </div>
+        </div>
+
+        <h3>Professional Information</h3>
+        <form method="POST">
+            <div class="specialty-grid">
+                <div class="form-group">
+                    <label>Specialty</label>
+                    <select name="specialty">
+                        <option value="">Select specialty...</option>
+                        {% set specialties = [
+                            'Cardiology', 'Neurology & Neurosurgery', 'Orthopedics & Trauma',
+                            'Maternity & Women\'s Health', 'Dental & Oral Health',
+                            'Pathology & Diagnostics', 'General Medicine', 'Pediatrics',
+                            'Dermatology', 'Ophthalmology', 'ENT', 'Psychiatry',
+                            'Oncology', 'Urology', 'Nephrology', 'Gastroenterology',
+                            'Pulmonology', 'Endocrinology', 'Rheumatology', 'Surgery'
+                        ] %}
+                        {% for s in specialties %}
+                        <option value="{{ s }}" {{ 'selected' if doctor.specialty == s else '' }}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Appointment Duration (minutes)</label>
+                    <select name="duration">
+                        <option value="15" {{ 'selected' if doctor.default_duration == 15 else '' }}>15 minutes</option>
+                        <option value="30" {{ 'selected' if doctor.default_duration == 30 or not doctor.default_duration else '' }}>30 minutes</option>
+                        <option value="45" {{ 'selected' if doctor.default_duration == 45 else '' }}>45 minutes</option>
+                        <option value="60" {{ 'selected' if doctor.default_duration == 60 else '' }}>1 hour</option>
+                        <option value="90" {{ 'selected' if doctor.default_duration == 90 else '' }}>1.5 hours</option>
+                    </select>
+                    <p class="hint">Used to suggest next available slot to patients</p>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Professional Bio</label>
+                <textarea name="bio" placeholder="e.g. Dr. Jane Wanjiku is a board-certified cardiologist with 12 years of experience...">{{ doctor.bio or '' }}</textarea>
+                <p class="hint">This appears on the booking page so patients know who they're seeing</p>
+            </div>
+            <button type="submit" class="btn-save">Save Profile</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

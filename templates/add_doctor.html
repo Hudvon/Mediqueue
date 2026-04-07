@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Add Staff – MediQueue{% endblock %}
+{% block extra_css %}
+<style>
+    .form-page { min-height: calc(100vh - 68px); display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
+    .form-card { background: white; border-radius: 16px; border: 1.5px solid var(--nh-border); padding: 44px 48px; width: 100%; max-width: 540px; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+    .form-card h2 { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--nh-blue); margin-bottom: 6px; }
+    .form-card p { font-size: 14px; color: var(--nh-muted); margin-bottom: 28px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--nh-blue); margin-bottom: 7px; }
+    .form-group input, .form-group select {
+        width: 100%; padding: 11px 16px; border: 1.5px solid var(--nh-border);
+        border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+        color: var(--nh-black); background: white; outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--nh-green); box-shadow: 0 0 0 3px rgba(26,107,60,0.08); }
+    .form-group input::placeholder { color: #aab8b0; }
+    .hint { font-size: 12px; color: var(--nh-muted); margin-top: 5px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .specialty-section { display: none; }
+    .specialty-section.show { display: block; }
+    .role-note { background: var(--nh-green-light); border-radius: 8px; padding: 12px 16px; font-size: 13px; color: var(--nh-green); margin-bottom: 20px; border-left: 3px solid var(--nh-green); }
+    .btn-submit { width: 100%; padding: 13px; background: var(--nh-green); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: background 0.2s; margin-top: 8px; }
+    .btn-submit:hover { background: var(--nh-green-mid); }
+    @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } .form-card { padding: 28px 20px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="form-page">
+    <div class="form-card">
+        <h2>Add Staff Member</h2>
+        <p>Register a new hospital staff member to MediQueue</p>
+        <div class="role-note">Only admins can add staff. The staff member will receive a welcome email with their login credentials.</div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}{% for category, message in messages %}
+            <div class="flash {{ category }}" style="margin-bottom:16px;">{{ message }}</div>
+          {% endfor %}{% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="name" placeholder="e.g. Dr. Jane Wanjiku" required>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="staff@nairobihospital.org" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Temporary Password</label>
+                    <input type="password" name="password" placeholder="Set a temporary password" required>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select name="role" id="roleSelect" onchange="toggleSpecialty(this.value)" required>
+                        <option value="">Select a role...</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="nurse">Nurse</option>
+                        <option value="receptionist">Receptionist</option>
+                        <option value="pharmacist">Pharmacist</option>
+                        <option value="accountant">Accountant</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Only shown when role is doctor -->
+            <div class="specialty-section" id="specialtySection">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Specialty</label>
+                        <select name="specialty">
+                            <option value="">Select specialty...</option>
+                            <option value="Cardiology">Cardiology</option>
+                            <option value="Neurology & Neurosurgery">Neurology & Neurosurgery</option>
+                            <option value="Orthopedics & Trauma">Orthopedics & Trauma</option>
+                            <option value="Maternity & Women's Health">Maternity & Women's Health</option>
+                            <option value="Dental & Oral Health">Dental & Oral Health</option>
+                            <option value="Pathology & Diagnostics">Pathology & Diagnostics</option>
+                            <option value="General Medicine">General Medicine</option>
+                            <option value="Pediatrics">Pediatrics</option>
+                            <option value="Dermatology">Dermatology</option>
+                            <option value="Ophthalmology">Ophthalmology</option>
+                            <option value="ENT">ENT</option>
+                            <option value="Psychiatry">Psychiatry</option>
+                            <option value="Oncology">Oncology</option>
+                            <option value="Urology">Urology</option>
+                            <option value="Nephrology">Nephrology</option>
+                            <option value="Gastroenterology">Gastroenterology</option>
+                            <option value="Pulmonology">Pulmonology</option>
+                            <option value="Endocrinology">Endocrinology</option>
+                            <option value="Rheumatology">Rheumatology</option>
+                            <option value="Surgery">Surgery</option>
+                        </select>
+                        <p class="hint">Doctor can update this from their profile later</p>
+                    </div>
+                    <div class="form-group">
+                        <label>Appointment Duration</label>
+                        <select name="duration">
+                            <option value="15">15 minutes</option>
+                            <option value="30" selected>30 minutes</option>
+                            <option value="45">45 minutes</option>
+                            <option value="60">1 hour</option>
+                            <option value="90">1.5 hours</option>
+                        </select>
+                        <p class="hint">Average time per appointment</p>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">Add Staff Member</button>
+        </form>
+    </div>
+</div>
+<script>
+function toggleSpecialty(role) {
+    const section = document.getElementById('specialtySection');
+    section.classList.toggle('show', role === 'doctor');
+}
+</script>
+{% endblock %}
